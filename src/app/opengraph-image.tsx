@@ -38,7 +38,7 @@ export default async function Image() {
             display: "flex",
           }}
         />
-        <img src={plate} alt="" width={640} height={407} style={{ position: "absolute", top: 118, right: 4 }} />
+        <img src={plate} alt="" width={540} height={420} style={{ position: "absolute", top: 125, right: 50 }} />
         <div style={{ position: "absolute", left: 64, top: 52, display: "flex", alignItems: "center", gap: 20 }}>
           <img src={emblem} alt="" width={96} height={88} />
           <div
