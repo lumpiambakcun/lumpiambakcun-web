@@ -460,7 +460,8 @@ lumpiambakcun-web/
 │       ├── 20261126020000_product_unit_pcs.sql
 │       ├── 20261126030000_articles.sql
 │       ├── 20261126040000_site_settings.sql
-│       └── 20261130060646_orders_delivery_fee.sql
+│       ├── 20261130060646_orders_delivery_fee.sql
+│       └── 20261130062629_orders_delete_grant.sql
 ├── .env.example
 ├── .gitignore
 ├── .mcp.json
