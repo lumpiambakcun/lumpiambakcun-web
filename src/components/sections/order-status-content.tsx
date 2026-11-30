@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CopyOrderLinkButton } from "@/components/sections/copy-order-link-button";
 import { OrderStatusCard } from "@/components/sections/order-status-card";
 import { ResumePayment } from "@/components/sections/resume-payment";
+import { ShareOrderButton } from "@/components/sections/share-order-button";
 import { SnapScript } from "@/components/shared/snap-script";
 import { WhatsAppButton } from "@/components/shared/whatsapp-button";
 import { Button } from "@/components/ui/button";
+import { siteConfig } from "@/config/site";
 import { snapScriptUrl } from "@/lib/midtrans";
 import { getOrderByCode, isOrderCode, syncOrderStatus } from "@/lib/orders";
 import { getContact } from "@/lib/site-settings";
@@ -54,6 +57,10 @@ export async function OrderStatusContent({ params }: OrderStatusContentProps) {
             >
               Tanya via WhatsApp
             </WhatsAppButton>
+            <div className="flex basis-full gap-3 md:ml-auto md:basis-auto md:gap-2">
+              <ShareOrderButton code={order.code} title={`Pesanan ${order.code} di ${siteConfig.name}`} className="flex-1 md:flex-none" />
+              <CopyOrderLinkButton code={order.code} className="flex-1 md:flex-none" />
+            </div>
           </>
         }
       />

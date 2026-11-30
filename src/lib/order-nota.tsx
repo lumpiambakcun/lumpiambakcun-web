@@ -28,6 +28,7 @@ export async function renderOrderNota(code: string) {
   if (order.status !== "paid") return null;
   const info = orderStatusInfo[order.status];
   const stage = orderStages[order.status];
+  const subtotal = order.total - order.delivery_fee;
 
   return new ImageResponse(
     (
@@ -98,12 +99,18 @@ export async function renderOrderNota(code: string) {
                   {`${order.quantity} ${order.unit} × ${formatRupiah(order.unit_price)}`}
                 </div>
               </div>
-              <div style={{ display: "flex", fontSize: 30, fontWeight: 500 }}>{formatRupiah(order.total)}</div>
+              <div style={{ display: "flex", fontSize: 30, fontWeight: 500 }}>{formatRupiah(subtotal)}</div>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22, paddingTop: 18, borderTop: dashed, fontSize: 26, fontWeight: 500 }}>
               <div style={{ display: "flex" }}>Subtotal</div>
-              <div style={{ display: "flex" }}>{formatRupiah(order.total)}</div>
+              <div style={{ display: "flex" }}>{formatRupiah(subtotal)}</div>
             </div>
+            {order.delivery_fee > 0 && (
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12, fontSize: 26, fontWeight: 500 }}>
+                <div style={{ display: "flex" }}>Ongkir</div>
+                <div style={{ display: "flex" }}>{formatRupiah(order.delivery_fee)}</div>
+              </div>
+            )}
             <div
               style={{
                 display: "flex",

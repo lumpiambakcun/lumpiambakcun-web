@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 type OrderStatusCardProps = {
   order: Pick<
     Order,
-    "code" | "status" | "product_name" | "variant" | "unit" | "unit_price" | "quantity" | "total" | "customer_name" | "customer_phone" | "pickup_at"
+    "code" | "status" | "product_name" | "variant" | "unit" | "unit_price" | "quantity" | "total" | "delivery_fee" | "customer_name" | "customer_phone" | "pickup_at"
   >;
   actions: React.ReactNode;
   pickup: { mapsUrl: string; address: string };
@@ -20,6 +20,7 @@ const tornEdge = "[mask:conic-gradient(from_-45deg_at_bottom,transparent,black_1
 export function OrderStatusCard({ order, actions, pickup }: OrderStatusCardProps) {
   const info = orderStatusInfo[order.status];
   const stage = orderStages[order.status];
+  const subtotal = order.total - order.delivery_fee;
 
   return (
     <article aria-label={`Nota pesanan ${order.code}`} className="drop-shadow-md">
@@ -63,13 +64,19 @@ export function OrderStatusCard({ order, actions, pickup }: OrderStatusCardProps
                   {order.quantity} {order.unit} × {formatRupiah(order.unit_price)}
                 </p>
               </div>
-              <p className={cn(figure, "text-base text-ink")}>{formatRupiah(order.total)}</p>
+              <p className={cn(figure, "text-base text-ink")}>{formatRupiah(subtotal)}</p>
             </div>
             <div className={cn("flex flex-col gap-3 border-t pt-3 md:gap-2 md:pt-2", dashed)}>
               <p className="flex justify-between gap-4 text-[15px] text-ink">
                 <span>Subtotal</span>
-                <span className={figure}>{formatRupiah(order.total)}</span>
+                <span className={figure}>{formatRupiah(subtotal)}</span>
               </p>
+              {order.delivery_fee > 0 && (
+                <p className="flex justify-between gap-4 text-[15px] text-ink">
+                  <span>Ongkir</span>
+                  <span className={figure}>{formatRupiah(order.delivery_fee)}</span>
+                </p>
+              )}
               <p className={cn("flex items-baseline justify-between gap-4 border-t pt-3 text-ink md:pt-2", dashed)}>
                 <span className="font-heading text-xl leading-none font-bold">Total</span>
                 <span className={cn(figure, "text-[28px] leading-none font-bold")}>{formatRupiah(order.total)}</span>
