@@ -4,21 +4,14 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ManualOrderForm } from "@/components/admin/manual-order-form";
-import type { ProductOption } from "@/components/admin/product-picker";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
-import type { SelectOption } from "@/components/shared/select-field";
 import { Button } from "@/components/ui/button";
+import type { OrderFormOptions } from "@/lib/admin-order-options";
 import { wibDate } from "@/lib/format";
-
-type AddOrderDialogProps = {
-  products: readonly ProductOption[];
-  methods: readonly SelectOption[];
-  hours: { opens: string; closes: string };
-};
 
 const title = "Tambah pesanan";
 
-export function AddOrderDialog({ products, methods, hours }: AddOrderDialogProps) {
+export function AddOrderDialog({ options }: { options: OrderFormOptions }) {
   const [open, setOpen] = useState(false);
   const [today, setToday] = useState("");
 
@@ -27,20 +20,6 @@ export function AddOrderDialog({ products, methods, hours }: AddOrderDialogProps
     setOpen(next);
   };
 
-  const form = (
-    <ManualOrderForm
-      products={products}
-      methods={methods}
-      hours={hours}
-      today={today}
-      onCancel={() => setOpen(false)}
-      onSaved={(code) => {
-        setOpen(false);
-        toast.success(`Pesanan ${code} disimpan.`);
-      }}
-    />
-  );
-
   return (
     <>
       <Button onClick={() => handleOpenChange(true)} className="h-10 px-4">
@@ -48,7 +27,15 @@ export function AddOrderDialog({ products, methods, hours }: AddOrderDialogProps
         {title}
       </Button>
       <ResponsiveDialog open={open} onOpenChange={handleOpenChange} title={title}>
-        {form}
+        <ManualOrderForm
+          options={options}
+          today={today}
+          onCancel={() => setOpen(false)}
+          onSaved={(code) => {
+            setOpen(false);
+            toast.success(`Pesanan ${code} disimpan.`);
+          }}
+        />
       </ResponsiveDialog>
     </>
   );

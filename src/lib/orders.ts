@@ -13,6 +13,7 @@ export type Order = {
   unit_price: number;
   quantity: number;
   total: number;
+  delivery_fee: number;
   customer_name: string;
   customer_phone: string;
   customer_email: string | null;
@@ -27,8 +28,8 @@ export type Order = {
   created_at: string;
 };
 
-export type NewOrder = Omit<Order, "id" | "code" | "status" | "payment_type" | "snap_token" | "paid_at" | "source" | "created_at"> &
-  Partial<Pick<Order, "status" | "paid_at" | "source">>;
+export type NewOrder = Omit<Order, "id" | "code" | "status" | "payment_type" | "snap_token" | "paid_at" | "source" | "delivery_fee" | "created_at"> &
+  Partial<Pick<Order, "status" | "paid_at" | "source" | "delivery_fee">>;
 
 const codePattern = /^LMC-[A-Z2-9]{10}$/;
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FieldPrefix } from "@/components/admin/field-prefix";
 import { fieldControlClass } from "@/components/shared/form-field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -13,19 +14,18 @@ const toNational = (value: string) => {
 type PhoneFieldProps = {
   id: string;
   name: string;
+  initialValue?: string;
   invalid?: boolean;
   describedBy?: string;
 };
 
-export function PhoneField({ id, name, invalid, describedBy }: PhoneFieldProps) {
-  const [national, setNational] = useState("");
+export function PhoneField({ id, name, initialValue = "", invalid, describedBy }: PhoneFieldProps) {
+  const [national, setNational] = useState(() => toNational(initialValue));
 
   return (
     <div className="flex">
       <input type="hidden" name={name} value={national ? `62${national}` : ""} />
-      <span aria-hidden="true" className="grid h-(--control-h) shrink-0 place-items-center rounded-l-(--control-radius) border border-r-0 border-border bg-muted px-3.5 text-sm font-semibold text-ink">
-        +62
-      </span>
+      <FieldPrefix>+62</FieldPrefix>
       <Input
         id={id}
         type="tel"

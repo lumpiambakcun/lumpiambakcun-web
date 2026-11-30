@@ -1,26 +1,27 @@
 "use client";
 
-import { CalendarClock, Package, StickyNote, UserRound, Wallet } from "lucide-react";
+import { CalendarClock, Package, StickyNote, Truck, UserRound, Wallet } from "lucide-react";
 import { useState, useTransition } from "react";
-import { addManualOrder } from "@/app/admin/(panel)/actions";
+import { addManualOrder, editManualOrder } from "@/app/admin/(panel)/actions";
 import { ChoiceChips } from "@/components/admin/choice-chips";
+import { CurrencyField } from "@/components/admin/currency-field";
 import { DialogForm, FormMessage, dialogFooterClass } from "@/components/admin/dialog-form";
 import { FormSection } from "@/components/admin/form-section";
 import { PhoneField } from "@/components/admin/phone-field";
 import { PickupPicker } from "@/components/admin/pickup-picker";
-import { ProductPicker, type ProductOption } from "@/components/admin/product-picker";
+import { ProductPicker } from "@/components/admin/product-picker";
 import { QuantityStepper } from "@/components/admin/quantity-stepper";
 import { FormField, fieldControlClass, fieldTextareaClass } from "@/components/shared/form-field";
-import type { SelectOption } from "@/components/shared/select-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { OrderFormOptions } from "@/lib/admin-order-options";
 import type { ManualOrderState } from "@/lib/admin-orders";
 import { formatRupiah } from "@/lib/currency";
+import type { ManualOrderValues } from "@/lib/manual-order-values";
 
 type ManualOrderFormProps = {
-  products: readonly ProductOption[];
-  methods: readonly SelectOption[];
-  hours: { opens: string; closes: string };
+  options: OrderFormOptions;
+  order?: ManualOrderValues;
   today: string;
   onSaved: (code: string) => void;
   onCancel: () => void;
@@ -31,25 +32,29 @@ const statusOptions = [
   { value: "pending", label: "Belum bayar" },
 ];
 
-export function ManualOrderForm({ products, methods, hours, today, onSaved, onCancel }: ManualOrderFormProps) {
+export function ManualOrderForm({ options, order, today, onSaved, onCancel }: ManualOrderFormProps) {
+  const { products, methods, hours } = options;
   const [state, setState] = useState<ManualOrderState>({});
   const [pending, startTransition] = useTransition();
-  const [productId, setProductId] = useState("");
-  const [quantity, setQuantity] = useState(1);
-  const [method, setMethod] = useState(methods[0].value);
-  const [status, setStatus] = useState("paid");
-  const [noteOpen, setNoteOpen] = useState(false);
+  const [productId, setProductId] = useState(order?.productId ?? "");
+  const [quantity, setQuantity] = useState(order?.quantity ?? 1);
+  const [method, setMethod] = useState(order?.method ?? methods[0].value);
+  const [status, setStatus] = useState<string>(order?.status ?? "paid");
+  const [deliveryFee, setDeliveryFee] = useState(order?.deliveryFee ? String(order.deliveryFee) : "");
+  const [noteOpen, setNoteOpen] = useState(Boolean(order?.note));
   const { errors = {} } = state;
   const invalid = (field: string) => (errors[field] ? { "aria-invalid": true as const, "aria-describedby": `${field}-error` } : {});
 
   const selected = products.find((product) => product.value === productId);
-  const total = selected ? selected.price * quantity : 0;
+  const fee = Number(deliveryFee);
+  const total = selected ? selected.price * quantity + fee : 0;
+  const submit = order ? editManualOrder : addManualOrder;
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     startTransition(async () => {
-      const result = await addManualOrder(data);
+      const result = await submit(data);
       if (result.code) onSaved(result.code);
       else setState(result);
     });
@@ -65,7 +70,9 @@ export function ManualOrderForm({ products, methods, hours, today, onSaved, onCa
           <FormMessage>{state.message}</FormMessage>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div aria-live="polite" className="flex flex-col gap-0.5">
-              <span className="text-xs leading-[1.2] text-ink-muted">{selected ? `${quantity} × ${formatRupiah(selected.price)}` : "Pilih produk"}</span>
+              <span className="text-xs leading-[1.2] text-ink-muted">
+                {selected ? `${quantity} × ${formatRupiah(selected.price)}${fee > 0 ? ` + ongkir ${formatRupiah(fee)}` : ""}` : "Pilih produk"}
+              </span>
               <span className="text-xl leading-[1.1] font-bold text-ink tabular-nums">{formatRupiah(total)}</span>
             </div>
             <div className="flex gap-2">
@@ -73,13 +80,14 @@ export function ManualOrderForm({ products, methods, hours, today, onSaved, onCa
                 Batal
               </Button>
               <Button type="submit" loading={pending} className="h-10 flex-1 px-5 sm:flex-none">
-                Simpan pesanan
+                {order ? "Simpan perubahan" : "Simpan pesanan"}
               </Button>
             </div>
           </div>
         </>
       }
     >
+      {order && <input type="hidden" name="kode" value={order.code} />}
       <FormSection icon={Package} title="Produk" error={errors.produk ?? errors.jumlah} errorId={errors.produk ? "produk-error" : "jumlah-error"}>
         <ProductPicker products={products} value={productId} onChange={setProductId} name="produk" />
         <QuantityStepper
@@ -96,16 +104,22 @@ export function ManualOrderForm({ products, methods, hours, today, onSaved, onCa
       <FormSection icon={UserRound} title="Pemesan">
         <div className="grid gap-x-3 gap-y-3 sm:grid-cols-2">
           <FormField id="nama" label="Nama pemesan" error={errors.nama} tone="admin">
-            <Input id="nama" name="nama" autoComplete="off" className={fieldControlClass} {...invalid("nama")} />
+            <Input id="nama" name="nama" autoComplete="off" defaultValue={order?.name} className={fieldControlClass} {...invalid("nama")} />
           </FormField>
           <FormField id="whatsapp" label="Nomor WhatsApp" error={errors.whatsapp} tone="admin">
-            <PhoneField id="whatsapp" name="whatsapp" invalid={Boolean(errors.whatsapp)} describedBy={errors.whatsapp ? "whatsapp-error" : undefined} />
+            <PhoneField id="whatsapp" name="whatsapp" initialValue={order?.phone} invalid={Boolean(errors.whatsapp)} describedBy={errors.whatsapp ? "whatsapp-error" : undefined} />
           </FormField>
         </div>
       </FormSection>
 
       <FormSection icon={CalendarClock} title="Ambil" error={errors.tanggal ?? errors.jam} errorId={errors.tanggal ? "tanggal-error" : "jam-error"}>
-        <PickupPicker today={today} hours={hours} />
+        <PickupPicker today={today} hours={hours} initialDate={order?.date} initialTime={order?.time} />
+      </FormSection>
+
+      <FormSection icon={Truck} title="Pengiriman" error={errors.ongkir} errorId="ongkir-error">
+        <FormField id="ongkir" label="Ongkir (kosongkan bila diambil sendiri)" tone="admin">
+          <CurrencyField id="ongkir" name="ongkir" value={deliveryFee} onChange={setDeliveryFee} invalid={Boolean(errors.ongkir)} describedBy={errors.ongkir ? "ongkir-error" : undefined} />
+        </FormField>
       </FormSection>
 
       <FormSection icon={Wallet} title="Pembayaran" error={errors.metode ?? errors.status} errorId={errors.metode ? "metode-error" : "status-error"}>
@@ -124,6 +138,7 @@ export function ManualOrderForm({ products, methods, hours, today, onSaved, onCa
             maxLength={200}
             rows={2}
             autoFocus
+            defaultValue={order?.note}
             placeholder="Contoh: tanpa cabai, dibungkus terpisah"
             className={fieldTextareaClass}
             {...invalid("catatan")}

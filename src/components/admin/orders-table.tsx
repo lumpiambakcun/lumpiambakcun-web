@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { paymentLabel } from "@/content/checkout";
+import type { OrderFormOptions } from "@/lib/admin-order-options";
 import { formatRupiah } from "@/lib/currency";
 import { formatPickupTime } from "@/lib/format";
+import { isEditableOrder, isManualOrder, toManualOrderValues } from "@/lib/manual-order-values";
 import type { Order } from "@/lib/orders";
 
 const kode: TableColumn = { label: "Kode", cellClassName: cellClass, skeleton: <SkeletonLines widths={["w-24"]} /> };
@@ -55,11 +57,12 @@ export function OrdersTableSkeleton({ footer }: { footer?: React.ReactNode }) {
 
 type OrdersTableProps = {
   orders: readonly Order[];
+  formOptions: OrderFormOptions;
   filtered: boolean;
   footer?: React.ReactNode;
 };
 
-export function OrdersTable({ orders, filtered, footer }: OrdersTableProps) {
+export function OrdersTable({ orders, formOptions, filtered, footer }: OrdersTableProps) {
   return (
     <TableCard footer={orders.length > 0 ? footer : undefined}>
       {orders.length === 0 ? (
@@ -106,13 +109,21 @@ export function OrdersTable({ orders, filtered, footer }: OrdersTableProps) {
                   {order.notes && <div className="mt-1 max-w-48 text-xs text-ink-muted italic">{order.notes}</div>}
                 </TableCell>
                 <TableCell className={`${ambil.cellClassName} whitespace-normal`}>{formatPickupTime(order.pickup_at)}</TableCell>
-                <TableCell className={`${total.cellClassName} tabular-nums`}>{formatRupiah(order.total)}</TableCell>
+                <TableCell className={`${total.cellClassName} tabular-nums`}>
+                  <div>{formatRupiah(order.total)}</div>
+                  {order.delivery_fee > 0 && <div className="mt-1 text-xs text-ink-muted">{`Ongkir ${formatRupiah(order.delivery_fee)}`}</div>}
+                </TableCell>
                 <TableCell className={status.cellClassName}>
                   <OrderStatusBadge status={order.status} />
                   <div className="mt-1 text-xs text-ink-muted">{paymentLabel(order.payment_method)}</div>
                 </TableCell>
                 <TableCell className={aksi.cellClassName}>
-                  <OrderRowActions code={order.code} phone={order.customer_phone} canChangeStatus={order.source === "manual" && order.status === "pending"} />
+                  <OrderRowActions
+                    code={order.code}
+                    phone={order.customer_phone}
+                    canChangeStatus={isManualOrder(order) && order.status === "pending"}
+                    manual={isManualOrder(order) ? { values: toManualOrderValues(order), options: formOptions, editable: isEditableOrder(order) } : undefined}
+                  />
                 </TableCell>
               </TableRow>
             ))}

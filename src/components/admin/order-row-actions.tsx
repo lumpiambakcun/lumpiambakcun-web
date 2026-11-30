@@ -1,38 +1,48 @@
 "use client";
 
-import { CircleCheck, ExternalLink, LoaderCircle, MessageCircle, MoreHorizontal, XCircle } from "lucide-react";
+import { CircleCheck, ExternalLink, LoaderCircle, MessageCircle, MoreHorizontal, Pencil, Trash2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { cancelOrder, markPaid } from "@/app/admin/(panel)/actions";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { cancelOrder, deleteOrder, markPaid } from "@/app/admin/(panel)/actions";
+import { EditOrderDialog } from "@/components/admin/edit-order-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import type { OrderFormOptions } from "@/lib/admin-order-options";
+import type { ManualOrderValues } from "@/lib/manual-order-values";
 
 type OrderRowActionsProps = {
   code: string;
   phone: string;
   canChangeStatus: boolean;
+  manual?: { values: ManualOrderValues; options: OrderFormOptions; editable: boolean };
 };
 
-export function OrderRowActions({ code, phone, canChangeStatus }: OrderRowActionsProps) {
+export function OrderRowActions({ code, phone, canChangeStatus, manual }: OrderRowActionsProps) {
   const [pending, startTransition] = useTransition();
+  const [editing, setEditing] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const formDataFor = (orderCode: string) => {
+    const formData = new FormData();
+    formData.set("kode", orderCode);
+    return formData;
+  };
 
   const change = (action: (formData: FormData) => Promise<void>, message: string) => {
-    const formData = new FormData();
-    formData.set("kode", code);
     startTransition(async () => {
-      await action(formData);
+      await action(formDataFor(code));
       toast.success(message);
+    });
+  };
+
+  const remove = () => {
+    startTransition(async () => {
+      const deleted = await deleteOrder(formDataFor(code));
+      if (deleted) toast.success(`Pesanan ${code} dihapus.`);
+      else toast.error(`Pesanan ${code} belum bisa dihapus. Coba lagi.`);
     });
   };
 
@@ -57,6 +67,12 @@ export function OrderRowActions({ code, phone, canChangeStatus }: OrderRowAction
               Chat WhatsApp
             </a>
           </DropdownMenuItem>
+          {manual?.editable && (
+            <DropdownMenuItem onSelect={() => setEditing(true)}>
+              <Pencil aria-hidden="true" />
+              Edit pesanan
+            </DropdownMenuItem>
+          )}
           {canChangeStatus && (
             <>
               <DropdownMenuSeparator />
@@ -70,28 +86,34 @@ export function OrderRowActions({ code, phone, canChangeStatus }: OrderRowAction
               </DropdownMenuItem>
             </>
           )}
+          {manual && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
+                <Trash2 aria-hidden="true" />
+                Hapus pesanan
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{`Batalkan pesanan ${code}?`}</AlertDialogTitle>
-            <AlertDialogDescription>Status berubah menjadi Dibatalkan dan tidak bisa dikembalikan dari panel ini.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Kembali</AlertDialogCancel>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                setConfirmCancel(false);
-                change(cancelOrder, `Pesanan ${code} dibatalkan.`);
-              }}
-            >
-              Batalkan pesanan
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {manual?.editable && <EditOrderDialog order={manual.values} options={manual.options} open={editing} onOpenChange={setEditing} />}
+      <ConfirmDialog
+        open={confirmCancel}
+        onOpenChange={setConfirmCancel}
+        title={`Batalkan pesanan ${code}?`}
+        description="Status berubah menjadi Dibatalkan dan tidak bisa dikembalikan dari panel ini."
+        confirmLabel="Batalkan pesanan"
+        onConfirm={() => change(cancelOrder, `Pesanan ${code} dibatalkan.`)}
+      />
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={`Hapus pesanan ${code}?`}
+        description="Pesanan dihapus permanen dari daftar dan tidak bisa dikembalikan."
+        confirmLabel="Hapus pesanan"
+        onConfirm={remove}
+      />
     </>
   );
 }

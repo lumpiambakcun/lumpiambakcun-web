@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 type PickupPickerProps = {
   today: string;
   hours: { opens: string; closes: string };
+  initialDate?: string;
+  initialTime?: string;
 };
 
 const shortDate = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short" });
@@ -30,10 +32,10 @@ const wibMinutes = () => {
   return (get("hour") % 24) * 60 + get("minute");
 };
 
-export function PickupPicker({ today, hours }: PickupPickerProps) {
+export function PickupPicker({ today, hours, initialDate, initialTime }: PickupPickerProps) {
   const tomorrow = addDay(today);
-  const [date, setDate] = useState(today);
-  const [time, setTime] = useState("");
+  const [date, setDate] = useState(initialDate ?? today);
+  const [time, setTime] = useState(initialTime ?? "");
   const [open, setOpen] = useState(false);
   const [now] = useState(wibMinutes);
 

@@ -2,11 +2,14 @@ import "server-only";
 import { z } from "zod";
 import { manualPaymentMethods, type OrderStatus } from "@/content/checkout";
 import { nameSchema, phoneSchema, purchasableSchema, wibDate } from "@/lib/checkout";
+import { formatRupiah } from "@/lib/currency";
 import { fieldErrors, formToObject } from "@/lib/form-data";
-import { insertOrder, isOrderCode, type Order } from "@/lib/orders";
+import { isEditableOrder } from "@/lib/manual-order-values";
+import { getOrderByCode, insertOrder, isOrderCode, type Order } from "@/lib/orders";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const ORDER_PAGE_SIZE = 25;
+const MAX_DELIVERY_FEE = 500_000;
 
 const statuses: readonly OrderStatus[] = ["pending", "paid", "failed", "expired", "cancelled"];
 
@@ -60,6 +63,11 @@ const manualOrderSchema = z
       .max(99, "Maksimal 99 per pesanan."),
     nama: nameSchema,
     whatsapp: phoneSchema,
+    ongkir: z.coerce
+      .number("Ongkir tidak valid.")
+      .int("Ongkir tidak valid.")
+      .min(0, "Ongkir tidak valid.")
+      .max(MAX_DELIVERY_FEE, `Ongkir maksimal ${formatRupiah(MAX_DELIVERY_FEE)}.`),
     catatan: z.string().max(200, "Catatan maksimal 200 karakter.").optional(),
     metode: z.enum(manualPaymentMethods.map((method) => method.id) as [string, ...string[]], "Pilih metode pembayaran."),
     status: z.enum(["paid", "pending"], "Pilih status pembayaran."),
@@ -77,30 +85,68 @@ const manualOrderSchema = z
 
 export type ManualOrderState = { errors?: Record<string, string>; message?: string; code?: string };
 
-export async function createManualOrder(formData: FormData): Promise<ManualOrderState> {
-  const parsed = await manualOrderSchema.safeParseAsync(formToObject(formData));
-  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+type ManualOrderInput = z.output<typeof manualOrderSchema>;
 
-  const { produk, jumlah, nama, whatsapp, catatan, metode, status, pickupAt } = parsed.data;
-  const code = await insertOrder({
+function toOrderFields({ produk, jumlah, nama, whatsapp, catatan, metode, status, ongkir, pickupAt }: ManualOrderInput) {
+  return {
     product_id: produk.product.id,
     product_name: produk.product.card.name,
     variant: produk.product.card.variant,
     unit: produk.product.pack.unit,
     unit_price: produk.unitPrice,
     quantity: jumlah,
-    total: produk.unitPrice * jumlah,
+    total: produk.unitPrice * jumlah + ongkir,
+    delivery_fee: ongkir,
     customer_name: nama,
     customer_phone: whatsapp,
-    customer_email: null,
     pickup_at: pickupAt.toISOString(),
     notes: catatan || null,
     payment_method: metode,
-    source: "manual",
     status,
-    paid_at: status === "paid" ? new Date().toISOString() : undefined,
+  };
+}
+
+export async function createManualOrder(formData: FormData): Promise<ManualOrderState> {
+  const parsed = await manualOrderSchema.safeParseAsync(formToObject(formData));
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+
+  const fields = toOrderFields(parsed.data);
+  const code = await insertOrder({
+    ...fields,
+    customer_email: null,
+    source: "manual",
+    paid_at: fields.status === "paid" ? new Date().toISOString() : undefined,
   });
   return code ? { code } : { message: "Pesanan belum bisa disimpan. Coba lagi sebentar." };
+}
+
+export async function updateManualOrder(formData: FormData): Promise<ManualOrderState> {
+  const code = String(formData.get("kode") ?? "");
+  const parsed = await manualOrderSchema.safeParseAsync(formToObject(formData));
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+
+  const existing = isOrderCode(code) ? await getOrderByCode(code) : null;
+  if (!existing || !isEditableOrder(existing)) return { message: "Pesanan ini tidak bisa diubah." };
+
+  const fields = toOrderFields(parsed.data);
+  const now = new Date().toISOString();
+  const { error } = await createAdminClient()
+    .from("orders")
+    .update({ ...fields, paid_at: fields.status === "paid" ? (existing.paid_at ?? now) : null, updated_at: now })
+    .eq("code", code)
+    .eq("source", "manual");
+  if (error) {
+    console.error("updateManualOrder: gagal memperbarui pesanan", error);
+    return { message: "Perubahan belum bisa disimpan. Coba lagi sebentar." };
+  }
+  return { code };
+}
+
+export async function deleteManualOrder(code: string) {
+  if (!isOrderCode(code)) return false;
+  const { error } = await createAdminClient().from("orders").delete().eq("code", code).eq("source", "manual");
+  if (error) console.error("deleteManualOrder: gagal menghapus pesanan", error);
+  return !error;
 }
 
 export async function setManualOrderStatus(code: string, status: "paid" | "cancelled") {
