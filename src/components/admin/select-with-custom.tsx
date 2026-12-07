@@ -2,9 +2,11 @@
 
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
+import { embeddedControlClass } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 const CUSTOM = "__custom";
 
@@ -42,7 +44,7 @@ export function SelectWithCustom({ id, name, label, value, onChange, options, pl
             onChange={(event) => onChange(event.target.value)}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
-            className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-0"
+            className={cn(embeddedControlClass, "flex-1")}
           />
           <Button
             type="button"
@@ -76,7 +78,7 @@ export function SelectWithCustom({ id, name, label, value, onChange, options, pl
             aria-label={label}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
-            className={className ?? "h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-0 data-[size=default]:h-full"}
+            className={className ?? cn(embeddedControlClass, "flex-1 data-[size=default]:h-full")}
           >
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>

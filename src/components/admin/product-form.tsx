@@ -6,7 +6,7 @@ import { ChoiceChipsWithCustom } from "@/components/admin/choice-chips";
 import { DialogForm, FormMessage, dialogFooterClass } from "@/components/admin/dialog-form";
 import { PhotoDropzone } from "@/components/admin/photo-dropzone";
 import { SelectWithCustom } from "@/components/admin/select-with-custom";
-import { FormField, fieldControlClass, fieldTextareaClass } from "@/components/shared/form-field";
+import { FormField, embeddedControlClass, fieldControlClass, fieldTextareaClass } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ import { formatRupiah } from "@/lib/currency";
 import type { ProductChoices } from "@/lib/product-options";
 import type { ProductRow } from "@/lib/products";
 import { slugify } from "@/lib/slug";
+import { cn } from "@/lib/utils";
 
 type ProductFormProps = {
   product?: ProductRow;
@@ -196,7 +197,7 @@ export function ProductForm({ product, choices, onSaved, onCancel }: ProductForm
                   placeholder="25.000"
                   value={thousands(price)}
                   onChange={(event) => setPrice(digitsOf(event.target.value))}
-                  className="h-full rounded-none border-0 bg-transparent px-2 text-sm tabular-nums shadow-none focus-visible:ring-0"
+                  className={cn(embeddedControlClass, "tabular-nums")}
                   {...invalid("price")}
                 />
               </div>
@@ -213,7 +214,10 @@ export function ProductForm({ product, choices, onSaved, onCancel }: ProductForm
                   aria-label="Isi per kemasan (pcs)"
                   value={pcs}
                   onChange={(event) => setPcs(event.target.value)}
-                  className="h-full w-16 shrink-0 [appearance:textfield] rounded-none border-0 bg-transparent px-3 text-center text-sm tabular-nums shadow-none focus-visible:ring-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  className={cn(
+                    embeddedControlClass,
+                    "w-16 shrink-0 [appearance:textfield] px-3 text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+                  )}
                   {...invalid("pcs")}
                 />
                 <span aria-hidden="true" className="shrink-0 text-sm text-ink-muted">
