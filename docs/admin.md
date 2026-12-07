@@ -43,6 +43,10 @@ Halaman auth (`(auth)/layout.tsx`) menengahkan form secara vertikal dengan `min-
 | `/admin/footer` | Form bertab (Merek, Kolom tautan, Kontak, Sosial & halal) dengan bilah simpan yang sama: logo footer, deskripsi, hak cipta; kolom tautan (maks 3, judul dan tautan bebas); kontak (nomor, alamat, jam, peta, koordinat) yang dipakai juga di halaman Lokasi, nota, checkout, SEO, dan semua tautan WhatsApp; media sosial (tambah/hapus platform); nomor halal. Perubahan langsung tayang setelah Simpan. |
 | `/auth/confirm` | Route handler tautan email. Menukar `token_hash` jadi sesi, tujuan (`next`) hanya boleh di dalam `/admin`. |
 
+## Cache publik
+
+Halaman publik di-prerender dan data CMS (produk, FAQ, artikel, header, footer) memakai `use cache` dengan tag (`src/lib/cache-tags.ts`) dan `cacheLife("max")`, jadi tanpa purge halaman bisa tersaji lama sekali di production (`x-nextjs-cache: HIT`, `s-maxage` 30 hari). Setiap server action admin yang mengubah data memanggil `purgeSiteCache()` (`src/lib/purge-site-cache.ts`) setelah berhasil: `updateTag` untuk semua tag di `cacheTags` plus `revalidatePath("/", "layout")`, sehingga seluruh halaman publik dan panel dibangun ulang di kunjungan berikutnya. Aksi baru yang mengubah data wajib memanggil helper ini. `updateTag` hanya boleh di server action; di route handler (`/api/revalidate`) dipakai `revalidateTag(tag, { expire: 0 })`. Aksi akun (ganti email dan kata sandi) tidak menyentuh data publik sehingga tidak memanggilnya. Kalau situs berada di belakang CDN yang menyimpan HTML, cache CDN perlu dibersihkan terpisah.
+
 Pesanan manual disimpan di tabel `orders` yang sama dengan `source = 'manual'` dan harga katalog. Tombol "Tandai lunas" dan "Batalkan" hanya muncul untuk pesanan **manual** yang masih belum bayar; pesanan online diselesaikan Midtrans.
 
 ## Membuat akun admin

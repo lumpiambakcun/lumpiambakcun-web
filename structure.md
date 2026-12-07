@@ -419,6 +419,7 @@ lumpiambakcun-web/
 │   │   ├── admin-site-settings.ts
 │   │   ├── admin-storage.ts
 │   │   ├── articles.ts
+│   │   ├── cache-tags.ts
 │   │   ├── checkout.ts
 │   │   ├── cms.ts
 │   │   ├── currency.ts
@@ -436,6 +437,7 @@ lumpiambakcun-web/
 │   │   ├── product-options.ts
 │   │   ├── products.ts
 │   │   ├── profiles.ts
+│   │   ├── purge-site-cache.ts
 │   │   ├── reveal.ts
 │   │   ├── sanitize-article.ts
 │   │   ├── seo.ts

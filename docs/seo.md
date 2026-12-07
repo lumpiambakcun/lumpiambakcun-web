@@ -66,7 +66,7 @@ Belum ada data bisnis, jadi belum diimplementasi. Untuk bisnis jasa lokal, tamba
 
 ## Reset cache produksi
 
-`POST /api/revalidate` dengan header `Authorization: Bearer <REVALIDATE_SECRET>` menandai semua halaman basi (`revalidatePath("/", "layout")`); render ulang terjadi di kunjungan berikutnya. Isi `REVALIDATE_SECRET` di env server.
+`POST /api/revalidate` dengan header `Authorization: Bearer <REVALIDATE_SECRET>` mengakhiri semua tag cache CMS (`cacheTags`, `revalidateTag(..., { expire: 0 })`) dan menandai semua halaman basi (`revalidatePath("/", "layout")`); render ulang terjadi di kunjungan berikutnya. Edit di panel admin sudah memicu hal yang sama otomatis (`purgeSiteCache()`, lihat `docs/admin.md`). Isi `REVALIDATE_SECRET` di env server.
 
 ```bash
 curl -X POST https://lumpiambakcun.allfilldev.com/api/revalidate -H "Authorization: Bearer $REVALIDATE_SECRET"
