@@ -72,4 +72,10 @@ export const sitePages = [
     description:
       "Artikel Lumpia Mbak Cun: cerita lumpia khas Semarang, resep keluarga sejak 1998, dan tips menikmati lumpia.",
   },
+  {
+    path: "/share",
+    title: "Tautan Pesan",
+    description:
+      "Semua tautan Lumpia Mbak Cun dalam satu halaman: WhatsApp, GoFood, GrabFood, ShopeeFood, dan website. Lumpia khas Semarang sejak 1998.",
+  },
 ] as const;

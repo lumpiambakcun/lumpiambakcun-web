@@ -91,6 +91,9 @@ lumpiambakcun-web/
 │   └── seed-articles.ts
 ├── src/
 │   ├── app/
+│   │   ├── (share)/
+│   │   │   └── share/
+│   │   │       └── page.tsx
 │   │   ├── (site)/
 │   │   │   ├── artikel/
 │   │   │   │   ├── [slug]/
@@ -314,7 +317,9 @@ lumpiambakcun-web/
 │   │   │   ├── quick-order.tsx
 │   │   │   ├── related-products.tsx
 │   │   │   ├── resume-payment.tsx
+│   │   │   ├── share-link-button.tsx
 │   │   │   ├── share-order-button.tsx
+│   │   │   ├── share-profile.tsx
 │   │   │   ├── step-card.tsx
 │   │   │   ├── testimonial-card.tsx
 │   │   │   ├── testimonials-carousel.tsx
@@ -392,7 +397,8 @@ lumpiambakcun-web/
 │   │   ├── doodles.ts
 │   │   ├── lokasi.ts
 │   │   ├── menu.ts
-│   │   └── not-found.ts
+│   │   ├── not-found.ts
+│   │   └── share.ts
 │   ├── fonts/
 │   │   ├── AtypKido-Bold.otf
 │   │   ├── AtypKido-Medium.otf

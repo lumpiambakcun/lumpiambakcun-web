@@ -3,9 +3,6 @@ import { cn } from "@/lib/utils";
 
 export const fieldControlClass = "h-(--control-h) rounded-(--control-radius) border-border bg-white px-(--control-px) text-sm placeholder:text-ink-muted md:text-sm";
 
-// Control di dalam pembungkus yang menggambar fokusnya sendiri (focus-within). Aturan fokus global
-// (outline + box-shadow, termasuk versi admin yang tidak berlapis) dimatikan dengan `!` supaya tidak
-// ada garis tebal atau bayangan putih yang memotong prefiks di dalam field.
 export const embeddedControlClass =
   "h-full min-w-0 rounded-none border-0 bg-transparent px-2 text-sm shadow-none focus-visible:shadow-none! focus-visible:ring-0 focus-visible:outline-none!";
 
